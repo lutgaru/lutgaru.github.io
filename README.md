@@ -5,7 +5,7 @@ A modern, responsive landing page built with [Astro](https://astro.build) and [T
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+ 
+- Node.js 22.23.4+ (required by Astro 7)
 - npm or yarn
 
 ### Installation
