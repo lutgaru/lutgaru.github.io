@@ -1,0 +1,109 @@
+---
+// src/components/ui/Snowfall.astro
+// Deterministic, build-time generated snowflakes. Pure CSS animation, no JS.
+// Rendered once on the home page and painted behind the page content.
+
+const FLAKE_COUNT = 50;
+
+// Small seeded LCG so every build produces the same layout (stable output).
+let seed = 20251225;
+const random = () => {
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  return seed / 4294967296;
+};
+
+const round = (value: number, decimals = 2) =>
+  Number(value.toFixed(decimals));
+
+const flakes = Array.from({ length: FLAKE_COUNT }, () => {
+  const duration = round(14 + random() * 16, 1); // 14s – 30s
+  return {
+    size: round(1 + random() * 2, 1), // 1px – 3px
+    left: round(random() * 100, 2), // vw %
+    duration,
+    // Negative delay starts flakes mid-fall, so the screen is never empty.
+    delay: round(-random() * duration, 1),
+    opacity: round(0.12 + random() * 0.28, 2),
+    drift: round((random() * 2 - 1) * 30, 1), // -30px – 30px
+    gold: random() < 0.12,
+  };
+});
+---
+
+<div class="snowfall" data-snowfall aria-hidden="true" hidden>
+  {
+    flakes.map((flake) => (
+      <span
+        class:list={["flake", { "flake-gold": flake.gold }]}
+        style={`--size:${flake.size}px;--left:${flake.left}%;--duration:${flake.duration}s;--delay:${flake.delay}s;--opacity:${flake.opacity};--drift:${flake.drift}px;`}
+      />
+    ))
+  }
+</div>
+
+<script is:inline>
+  // Seasonal scheduler: only enable the snow in December (11) and January (0).
+  // Runs inline so the layer is revealed before first paint (no flash).
+  (() => {
+    const snow = document.querySelector("[data-snowfall]");
+    if (!snow) return;
+
+    // Preview override: ?snow=1 forces it on, ?snow=0 forces it off.
+    const override = new URLSearchParams(window.location.search).get("snow");
+    const month = new Date().getMonth();
+    const inSeason = month === 11 || month === 0;
+    const active = override === "1" ? true : override === "0" ? false : inSeason;
+
+    if (active) snow.removeAttribute("hidden");
+  })();
+</script>
+
+<style>
+  .snowfall {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .flake {
+    position: absolute;
+    top: -10vh;
+    left: var(--left);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 9999px;
+    background: #e5e2e1;
+    opacity: 0;
+    animation: snow-fall var(--duration) linear var(--delay) infinite;
+  }
+
+  .flake-gold {
+    background: #d4af37;
+  }
+
+  @keyframes snow-fall {
+    0% {
+      transform: translate3d(0, -10vh, 0);
+      opacity: 0;
+    }
+    10% {
+      opacity: var(--opacity);
+    }
+    90% {
+      opacity: var(--opacity);
+    }
+    100% {
+      transform: translate3d(var(--drift), 110vh, 0);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .snowfall {
+      display: none;
+    }
+  }
+</style>
